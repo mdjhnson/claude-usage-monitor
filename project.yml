@@ -49,6 +49,12 @@ targets:
     dependencies:
       - target: PaceBarCore
       - target: PaceBarWidget
+      # Contents/MacOS/pacebar-statusline, beside the app's own executable.
+      - target: PaceBarStatusLine
+        embed: true
+        codeSign: true
+        copy:
+          destination: executables
     postBuildScripts:
       - name: Record source commit
         basedOnDependencyAnalysis: false
@@ -77,6 +83,21 @@ targets:
           RESOURCES="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
           mkdir -p "$RESOURCES"
           iconutil --convert icns --output "$RESOURCES/AppIcon.icns" "$ICONSET"
+
+  # Claude Code's status line command for token-free mode. Saves the 5-hour and weekly limits
+  # from Claude Code's status line input for the app to read. No Keychain, network or subprocess.
+  PaceBarStatusLine:
+    type: tool
+    platform: macOS
+    sources:
+      - Sources/PaceBarStatusLine
+    settings:
+      base:
+        PRODUCT_NAME: pacebar-statusline
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.mdjhnson.pacebar.statusline
+        SKIP_INSTALL: YES
+    dependencies:
+      - target: PaceBarCore
 
   # Desktop and Notification Center widgets. Sandboxed; reads the snapshot the app writes.
   PaceBarWidget:

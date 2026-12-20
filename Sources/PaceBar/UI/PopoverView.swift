@@ -102,7 +102,7 @@ struct PopoverView: View {
                 } else if store.lastError == nil {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
-                        Text("Reading Claude Code login…")
+                        Text(settings.usageSource == .statusLine ? "Reading Claude Code's status line…" : "Reading Claude Code login…")
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(text.opacity(0.6))
                     }

@@ -13,6 +13,8 @@ enum SetupNeed: Equatable {
     case signIn
     /// The login exists but has expired or was rejected: start Claude Code so it refreshes.
     case renew
+    /// Token-free mode, and Claude Code's status line hasn't reported to PaceBar yet.
+    case connectStatusLine
 }
 
 enum StoreError: Equatable {
@@ -20,6 +22,8 @@ enum StoreError: Equatable {
     /// The Keychain token's own expiry has passed; no request was sent.
     case expiredLogin
     case client(UsageClientError)
+    /// Token-free mode: there's no readable report from Claude Code's status line yet.
+    case statusLineNotConnected
 
     /// Auth problems are shown in red; transient ones in orange.
     var isAuthProblem: Bool {
@@ -27,6 +31,7 @@ enum StoreError: Equatable {
         case .keychain, .expiredLogin: true
         case .client(.tokenExpired): true
         case .client: false
+        case .statusLineNotConnected: false
         }
     }
 
@@ -35,6 +40,7 @@ enum StoreError: Equatable {
         switch self {
         case .keychain(.notFound), .keychain(.unusablePayload): .signIn
         case .expiredLogin, .client(.tokenExpired): .renew
+        case .statusLineNotConnected: .connectStatusLine
         default: nil
         }
     }
@@ -43,7 +49,7 @@ enum StoreError: Equatable {
     /// Polled quickly so the popover moves on as soon as the person finishes the guide.
     var clearsLocally: Bool {
         switch self {
-        case .keychain(.notFound), .keychain(.unusablePayload), .expiredLogin: true
+        case .keychain(.notFound), .keychain(.unusablePayload), .expiredLogin, .statusLineNotConnected: true
         default: false
         }
     }
@@ -54,6 +60,7 @@ enum StoreError: Equatable {
         case .keychain(let e): "keychain.\(e)"
         case .expiredLogin: "expiredLogin"
         case .client(let e): "client.\(e)"
+        case .statusLineNotConnected: "statusLine.notConnected"
         }
     }
 
@@ -91,6 +98,8 @@ enum StoreError: Equatable {
             "Can't reach api.anthropic.com."
         case .client(.decoding):
             "Unexpected response from Anthropic. Use Copy diagnostic in Settings to report it."
+        case .statusLineNotConnected:
+            "Claude Code hasn't sent PaceBar your usage yet."
         }
     }
 }
@@ -127,6 +136,8 @@ final class UsageStore {
     @ObservationIgnored private var nextReadIsInteractive = true
     /// After an explicit denial, background polls stop asking until the user clicks Retry.
     @ObservationIgnored private var keychainPaused = false
+    /// The status line report last recorded into the history, so a reading is graphed once.
+    @ObservationIgnored private var statusLineObservedAt: Date?
 
     static let popoverDebounce: TimeInterval = 30
 
@@ -135,12 +146,35 @@ final class UsageStore {
     /// How often the Keychain is checked while the setup guide is waiting on the person.
     static let setupPollInterval: TimeInterval = 5
 
+    /// How often token-free mode checks the status line file. A local read, no request.
+    static let statusLinePollInterval: TimeInterval = 15
+
     /// How often a rate-limit backoff checks the Keychain (locally, no request) for a renewed login.
     static let renewedLoginPollInterval: TimeInterval = 60
 
     init(settings: SettingsStore) {
         self.settings = settings
         observeRefreshInterval()
+        observeUsageSource()
+    }
+
+    /// Switching where usage comes from starts over: nothing shown is carried across sources.
+    private func observeUsageSource() {
+        withObservationTracking {
+            _ = settings.usageSource
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                self.snapshot = nil
+                self.lastError = nil
+                self.endBackoff()
+                self.keychainPaused = false
+                self.nextReadIsInteractive = true
+                self.statusLineObservedAt = nil
+                if self.pollTask != nil { self.start() }
+                self.observeUsageSource()
+            }
+        }
     }
 
     /// Applies a new refresh interval wherever it was changed from.
@@ -158,6 +192,8 @@ final class UsageStore {
     /// Data is stale when the last attempt failed or it is older than two poll intervals.
     func isStale(now: Date) -> Bool {
         guard let snapshot else { return false }
+        // Claude Code reports only while it's in use, so an old reading is expected, not stale.
+        if settings.usageSource == .statusLine { return lastError != nil }
         return lastError != nil || now.timeIntervalSince(snapshot.fetchedAt) > 2 * settings.refreshInterval
     }
 
@@ -232,6 +268,9 @@ final class UsageStore {
     }
 
     private func nextDelay(now: Date) -> TimeInterval {
+        if settings.usageSource == .statusLine {
+            return lastError == nil ? Self.statusLinePollInterval : Self.setupPollInterval
+        }
         let interval = min(max(settings.refreshInterval, SettingsStore.refreshRange.lowerBound), SettingsStore.refreshRange.upperBound)
         if let retryNotBefore, retryNotBefore > now {
             let remaining = max(retryNotBefore.timeIntervalSince(now), 1)
@@ -245,6 +284,10 @@ final class UsageStore {
 
     func refresh(userInitiated: Bool) async {
         guard !isRefreshing else { return }
+        if settings.usageSource == .statusLine {
+            refreshFromStatusLine()
+            return
+        }
         let now = Date()
         // During a backoff the only work is a local check for a renewed login.
         let backingOff = isBackingOff(now: now)
@@ -317,6 +360,36 @@ final class UsageStore {
         }
     }
 
+    // MARK: Token-free mode
+
+    /// Reads the limits `pacebar-statusline` saved from Claude Code's status line. No token,
+    /// Keychain or network.
+    private func refreshFromStatusLine() {
+        guard let usage = Self.readStatusLineFile() else {
+            if lastError != .statusLineNotConnected { lastError = .statusLineNotConnected }
+            return
+        }
+        let response = usage.usageResponse(now: Date())
+        if usage.observedAt != statusLineObservedAt {
+            history.record(response.windows, at: usage.observedAt)
+            statusLineObservedAt = usage.observedAt
+        }
+        let next = UsageSnapshot(usage: response, fetchedAt: usage.observedAt)
+        if snapshot != next { snapshot = next }
+        if lastError != nil { lastError = nil }
+    }
+
+    /// The saved report, if it is a plain file of plausible size that decodes.
+    static func readStatusLineFile() -> StatusLineUsage? {
+        let url = StatusLineUsage.fileURL(home: FileManager.default.homeDirectoryForCurrentUser)
+        guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
+              values.isRegularFile == true, values.isSymbolicLink != true,
+              let size = values.fileSize, size <= StatusLineUsage.maxFileSize,
+              let data = try? Data(contentsOf: url)
+        else { return nil }
+        return StatusLineUsage.decode(data)
+    }
+
     private func endBackoff() {
         backoff.recordSuccess()
         retryNotBefore = nil
@@ -327,7 +400,11 @@ final class UsageStore {
 
     func diagnosticReport() async -> DiagnosticReport {
         let reader = self.reader
-        let itemCount = await Task.detached { reader.itemCount() }.value
+        // Token-free mode stays away from the Keychain entirely, even its attributes.
+        var itemCount: Int?
+        if settings.usageSource == .keychain {
+            itemCount = await Task.detached { reader.itemCount() }.value
+        }
         let info = Bundle.main.infoDictionary
         let version = "\(info?["CFBundleShortVersionString"] as? String ?? "dev") (\(info?["CFBundleVersion"] as? String ?? "0"))"
         let os = ProcessInfo.processInfo.operatingSystemVersion
@@ -341,7 +418,9 @@ final class UsageStore {
             lastErrorKind: lastError?.kind,
             refreshInterval: settings.refreshInterval,
             backoffActive: isBackingOff(now: Date()),
-            responseShape: lastResponseShape
+            responseShape: lastResponseShape,
+            usageSource: settings.usageSource.rawValue,
+            statusLineReportAge: Self.readStatusLineFile().map { Date().timeIntervalSince($0.observedAt) }
         )
     }
 }

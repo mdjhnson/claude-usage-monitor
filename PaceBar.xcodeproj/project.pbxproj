@@ -13,6 +13,7 @@
 		17814983E4F7DD6727899489 /* UsageGraph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E0A07A191C13D5251B86F33 /* UsageGraph.swift */; };
 		1971D0B77626805C220B3E62 /* ChatSessionReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4166BB71229AEFF8FB039AB5 /* ChatSessionReader.swift */; };
 		1C031134740EBEF2DD81417A /* Notifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 714321F97820E192390FDCB2 /* Notifier.swift */; };
+		2BB46A8882148CF0E1C592AF /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9C729F5B5B86EA91A6CE00C /* main.swift */; };
 		3D00E96FDD67C545A9EC51CD /* UsageModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5548113E2B17156552C56D9 /* UsageModels.swift */; };
 		3DD964B33391A61E1995EA89 /* ChatBoardPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77F14397F135E5885B2C69D1 /* ChatBoardPublisher.swift */; };
 		406BF5FF7BDFBDB001B89086 /* Backoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD32BF3A10423B126352AB8A /* Backoff.swift */; };
@@ -31,9 +32,11 @@
 		724DABA36F4D05125B4210E7 /* SetupGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5CB929DB1DC1FEE94D5D926 /* SetupGuideView.swift */; };
 		765DDE367E7DFC942748030C /* PacingModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E6304B08ACF51654358C1FF /* PacingModels.swift */; };
 		77C1F95D3A795786E3BD7D6A /* WidgetPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 190F21674E87BDB717CD0408 /* WidgetPublisher.swift */; };
+		807C30679F57C73118368454 /* libPaceBarCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = D929652656B3C47B7BAC51F6 /* libPaceBarCore.a */; };
 		8492FB767B7A9F6FA331D89F /* PaceBarWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C37BBB41BBDBD805580588B /* PaceBarWidgetBundle.swift */; };
 		8CB8BB70A91DCDC065621373 /* HexColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1D966E7483461CDE109DB5 /* HexColor.swift */; };
 		9121E8F999F80DD8F4109E80 /* ChatsWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52414964925A8C63B2BAD132 /* ChatsWidgetViews.swift */; };
+		944A2F40BD8E0D3F2FED9569 /* StatusLineUsage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EAF653D85A96A6C51581C01 /* StatusLineUsage.swift */; };
 		9593CB69F08FB33455E162F6 /* WindowCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5F3D940AD8CE77C77B322A7 /* WindowCard.swift */; };
 		9CD8B09429C57E54D30B57EE /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51E6A3260E67E3EE897B3FFF /* WidgetSnapshot.swift */; };
 		A2B546F914E14C589B22F939 /* ChatsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9767C8D9805622611C172B46 /* ChatsWidget.swift */; };
@@ -42,6 +45,7 @@
 		B57ADF513E28A2B3CD399D0E /* PaceBarWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DDB5CA570372BB0A622C87DF /* PaceBarWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		BF70670075D485E9089A7854 /* UpdateClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 885332B2D971A25827F58637 /* UpdateClient.swift */; };
 		C22F423393C1172C15A5F027 /* Provider.swift in Sources */ = {isa = PBXBuildFile; fileRef = CECBE5740D844735A15A77EC /* Provider.swift */; };
+		C5C60F8759EC15E14F353719 /* PaceBarStatusLine in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = 71F761B1F66C8608665A1E9D /* PaceBarStatusLine */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		C701694D06BDE7FDB01B6F80 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FD5B28E75CE7E8F00E60A69 /* AppDelegate.swift */; };
 		C7B5C19816442B8674049FBB /* AppIntents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E90EA4A312368A8596118CE2 /* AppIntents.framework */; };
 		C9325AB02E618AA6EE77E06A /* Formatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FEEE1CE08307437A4306906 /* Formatting.swift */; };
@@ -88,6 +92,20 @@
 			remoteGlobalIDString = 29C128F6FA9EF729944567BB;
 			remoteInfo = PaceBarCore;
 		};
+		D1D14BB01C7AD4E561538055 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 07455904A64A2A6E80270F54 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 34EF994DF84CF8105330D3D0;
+			remoteInfo = PaceBarStatusLine;
+		};
+		E972A9F66C530B229F88A8DD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 07455904A64A2A6E80270F54 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 29C128F6FA9EF729944567BB;
+			remoteInfo = PaceBarCore;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -102,6 +120,17 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BB2EEF216B0EE6524ACEE31F /* Embed Dependencies */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (
+				C5C60F8759EC15E14F353719 /* PaceBarStatusLine in Embed Dependencies */,
+			);
+			name = "Embed Dependencies";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -114,6 +143,7 @@
 		28CF36E3EBA0DE62476FFD57 /* ChatBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatBoard.swift; sourceTree = "<group>"; };
 		2A2798B69A699BC3A438D555 /* CredentialParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CredentialParser.swift; sourceTree = "<group>"; };
 		2A79B16A35CE8D21B7A0F0CE /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		2EAF653D85A96A6C51581C01 /* StatusLineUsage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusLineUsage.swift; sourceTree = "<group>"; };
 		2F759645F76618CFCD4B7D71 /* PacingBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacingBar.swift; sourceTree = "<group>"; };
 		4166BB71229AEFF8FB039AB5 /* ChatSessionReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatSessionReader.swift; sourceTree = "<group>"; };
 		46DB01208603BC937C15EE0E /* WorkSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkSchedule.swift; sourceTree = "<group>"; };
@@ -127,6 +157,7 @@
 		6E0A07A191C13D5251B86F33 /* UsageGraph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageGraph.swift; sourceTree = "<group>"; };
 		6ED8071EF824E8A7C5AD007E /* DisplayOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayOptions.swift; sourceTree = "<group>"; };
 		714321F97820E192390FDCB2 /* Notifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notifier.swift; sourceTree = "<group>"; };
+		71F761B1F66C8608665A1E9D /* PaceBarStatusLine */ = {isa = PBXFileReference; includeInIndex = 0; path = PaceBarStatusLine; sourceTree = BUILT_PRODUCTS_DIR; };
 		75A801DA324A6F62BB25AF92 /* PaceBar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PaceBar.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		77F14397F135E5885B2C69D1 /* ChatBoardPublisher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatBoardPublisher.swift; sourceTree = "<group>"; };
 		8558C61F20A72F8EF9B12D4B /* ResetCycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResetCycle.swift; sourceTree = "<group>"; };
@@ -156,6 +187,7 @@
 		E5F3D940AD8CE77C77B322A7 /* WindowCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowCard.swift; sourceTree = "<group>"; };
 		E90EA4A312368A8596118CE2 /* AppIntents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppIntents.framework; path = System/Library/Frameworks/AppIntents.framework; sourceTree = SDKROOT; };
 		ED1D966E7483461CDE109DB5 /* HexColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HexColor.swift; sourceTree = "<group>"; };
+		F9C729F5B5B86EA91A6CE00C /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -178,6 +210,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B67EEFC7C1F8DDAA14136537 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				807C30679F57C73118368454 /* libPaceBarCore.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -195,6 +235,7 @@
 			children = (
 				D929652656B3C47B7BAC51F6 /* libPaceBarCore.a */,
 				75A801DA324A6F62BB25AF92 /* PaceBar.app */,
+				71F761B1F66C8608665A1E9D /* PaceBarStatusLine */,
 				DDB5CA570372BB0A622C87DF /* PaceBarWidget.appex */,
 			);
 			name = Products;
@@ -242,6 +283,7 @@
 				4A74C21096DD2B381A960619 /* PacingCalculator.swift */,
 				4E6304B08ACF51654358C1FF /* PacingModels.swift */,
 				8558C61F20A72F8EF9B12D4B /* ResetCycle.swift */,
+				2EAF653D85A96A6C51581C01 /* StatusLineUsage.swift */,
 				885332B2D971A25827F58637 /* UpdateClient.swift */,
 				C5A6715D2D68F867579FEB36 /* UsageClient.swift */,
 				0005B0C281DB00A3B886AAE4 /* UsageHistory.swift */,
@@ -292,11 +334,20 @@
 			path = UI;
 			sourceTree = "<group>";
 		};
+		E30624D001EE757256B399ED /* PaceBarStatusLine */ = {
+			isa = PBXGroup;
+			children = (
+				F9C729F5B5B86EA91A6CE00C /* main.swift */,
+			);
+			path = PaceBarStatusLine;
+			sourceTree = "<group>";
+		};
 		EDDC4C44B17599525A0B1003 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
 				7D8FD376FDB6F52178ADA92E /* PaceBar */,
 				8715B72A021EE1F7FF86ABF4 /* PaceBarCore */,
+				E30624D001EE757256B399ED /* PaceBarStatusLine */,
 				36EF59B7D12BB7216FCC3738 /* PaceBarWidget */,
 			);
 			path = Sources;
@@ -312,6 +363,7 @@
 				E6F514E6FE635BC646B871EE /* Sources */,
 				77BED6E54ABE3E30DA33316A /* Frameworks */,
 				3F14D656D7608CC70C47217E /* Embed Foundation Extensions */,
+				BB2EEF216B0EE6524ACEE31F /* Embed Dependencies */,
 				5768C40A2102D6BA663A117E /* Record source commit */,
 				A506B3FE622616E224EA74CD /* Draw app icon */,
 			);
@@ -320,6 +372,7 @@
 			dependencies = (
 				F96BB8F61658C590DCDDC597 /* PBXTargetDependency */,
 				D7575601621D131AD26A72A7 /* PBXTargetDependency */,
+				967B3D66F069091C5609E949 /* PBXTargetDependency */,
 			);
 			name = PaceBar;
 			packageProductDependencies = (
@@ -345,6 +398,25 @@
 			productName = PaceBarCore;
 			productReference = D929652656B3C47B7BAC51F6 /* libPaceBarCore.a */;
 			productType = "com.apple.product-type.library.static";
+		};
+		34EF994DF84CF8105330D3D0 /* PaceBarStatusLine */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 75AC06BF5CB92E8838A6037B /* Build configuration list for PBXNativeTarget "PaceBarStatusLine" */;
+			buildPhases = (
+				3B65DCC53B03866B3506C53C /* Sources */,
+				B67EEFC7C1F8DDAA14136537 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				76AEEE448202ED671F9D62EA /* PBXTargetDependency */,
+			);
+			name = PaceBarStatusLine;
+			packageProductDependencies = (
+			);
+			productName = PaceBarStatusLine;
+			productReference = 71F761B1F66C8608665A1E9D /* PaceBarStatusLine */;
+			productType = "com.apple.product-type.tool";
 		};
 		625FC48B9929EF7527CC46F8 /* PaceBarWidget */ = {
 			isa = PBXNativeTarget;
@@ -381,6 +453,9 @@
 					29C128F6FA9EF729944567BB = {
 						ProvisioningStyle = Manual;
 					};
+					34EF994DF84CF8105330D3D0 = {
+						ProvisioningStyle = Manual;
+					};
 					625FC48B9929EF7527CC46F8 = {
 						ProvisioningStyle = Manual;
 					};
@@ -402,6 +477,7 @@
 			targets = (
 				29C128F6FA9EF729944567BB /* PaceBarCore */,
 				1D4104920116741027941A80 /* PaceBar */,
+				34EF994DF84CF8105330D3D0 /* PaceBarStatusLine */,
 				625FC48B9929EF7527CC46F8 /* PaceBarWidget */,
 			);
 		};
@@ -486,6 +562,14 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		3B65DCC53B03866B3506C53C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2BB46A8882148CF0E1C592AF /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		C42D1388A9BF3F1CB488594A /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -549,6 +633,7 @@
 				49B08F5DB0D15F76318FBF9C /* PacingCalculator.swift in Sources */,
 				765DDE367E7DFC942748030C /* PacingModels.swift in Sources */,
 				04D32D8684C063FC40E06899 /* ResetCycle.swift in Sources */,
+				944A2F40BD8E0D3F2FED9569 /* StatusLineUsage.swift in Sources */,
 				BF70670075D485E9089A7854 /* UpdateClient.swift in Sources */,
 				A8F472579D48DF600552BBBE /* UsageClient.swift in Sources */,
 				B51513D59936F94ED8B5F294 /* UsageHistory.swift in Sources */,
@@ -565,6 +650,16 @@
 			isa = PBXTargetDependency;
 			target = 29C128F6FA9EF729944567BB /* PaceBarCore */;
 			targetProxy = 794E0B646E3F870F1205A2ED /* PBXContainerItemProxy */;
+		};
+		76AEEE448202ED671F9D62EA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 29C128F6FA9EF729944567BB /* PaceBarCore */;
+			targetProxy = E972A9F66C530B229F88A8DD /* PBXContainerItemProxy */;
+		};
+		967B3D66F069091C5609E949 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 34EF994DF84CF8105330D3D0 /* PaceBarStatusLine */;
+			targetProxy = D1D14BB01C7AD4E561538055 /* PBXContainerItemProxy */;
 		};
 		D7575601621D131AD26A72A7 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -764,6 +859,25 @@
 			};
 			name = Release;
 		};
+		83504FE393B211A44A08C36C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.mdjhnson.pacebar.statusline;
+				PRODUCT_NAME = "pacebar-statusline";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
 		A50FFA411ABF5D570AF52CC4 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -827,6 +941,25 @@
 			};
 			name = Release;
 		};
+		A52BD03B942E67601881DBC0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.mdjhnson.pacebar.statusline;
+				PRODUCT_NAME = "pacebar-statusline";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -835,6 +968,15 @@
 			buildConfigurations = (
 				75132DD794C925A825EBC469 /* Debug */,
 				7B21DC5DB3AAE234526C9E6F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		75AC06BF5CB92E8838A6037B /* Build configuration list for PBXNativeTarget "PaceBarStatusLine" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				83504FE393B211A44A08C36C /* Debug */,
+				A52BD03B942E67601881DBC0 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

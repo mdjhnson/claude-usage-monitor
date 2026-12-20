@@ -1,8 +1,10 @@
 import AppKit
+import PaceBarCore
 import SwiftUI
 
-/// Walks someone through installing Claude Code and signing in, or through renewing an expired
-/// login. PaceBar only copies the command and opens Terminal; the person pastes and runs it.
+/// Walks someone through installing Claude Code and signing in, renewing an expired login, or
+/// (token-free mode) connecting Claude Code's status line. PaceBar only copies the command and
+/// opens Terminal; the person pastes and runs it.
 struct SetupGuideView: View {
     let need: SetupNeed
     let isChecking: Bool
@@ -16,18 +18,31 @@ struct SetupGuideView: View {
     /// Where Claude Code's native installer puts the binary, relative to the home folder.
     static let installedBinary = ".local/bin/claude"
     /// Copied to the pasteboard for the person to run. PaceBar never fetches it.
-    static let installCommand = "curl -fsSL https://claude.ai/install.sh | bash && ~/.local/bin/claude"
+    static let installClaude = "curl -fsSL https://claude.ai/install.sh | bash"
+    static let installCommand = installClaude + " && ~/" + installedBinary
+
+    /// The status line helper inside this app bundle, quoted for the shell.
+    static var statusLineHelper: String {
+        let url = Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent("pacebar-statusline")
+        return StatusLineInstaller.shellQuoted(url?.path ?? "/Applications/PaceBar.app/Contents/MacOS/pacebar-statusline")
+    }
 
     static var claudeInstalled: Bool {
         FileManager.default.isExecutableFile(atPath: NSHomeDirectory() + "/" + installedBinary)
     }
 
     static func command(for need: SetupNeed, claudeInstalled: Bool) -> String {
+        if need == .connectStatusLine {
+            // Add the status line, then start Claude Code so the person can sign in or send a message.
+            let connect = statusLineHelper + " --install && ~/" + installedBinary
+            return claudeInstalled ? connect : installClaude + " && " + connect
+        }
         if claudeInstalled { return "~/" + installedBinary }
         switch need {
         case .signIn: return installCommand
         // Installed some other way (npm, Homebrew), so it should be on PATH.
         case .renew: return "claude"
+        case .connectStatusLine: return installCommand
         }
     }
 
@@ -37,12 +52,10 @@ struct SetupGuideView: View {
 
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(need == .signIn ? "Connect your Claude account" : "Renew your Claude sign-in")
+                Text(title)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(textColor.opacity(0.95))
-                Text(need == .signIn
-                     ? "PaceBar reads your usage through Claude Code, Claude's command-line app. The Claude desktop app doesn't share its sign-in, so this needs a one-time setup."
-                     : "Your Claude Code sign-in has expired. Starting Claude Code renews it.")
+                Text(summary)
                     .font(.system(size: 11))
                     .foregroundStyle(textColor.opacity(0.6))
                     .fixedSize(horizontal: false, vertical: true)
@@ -72,7 +85,11 @@ struct SetupGuideView: View {
                 }
             }
             step(2) {
-                Text(installed || need == .renew
+                Text(need == .connectStatusLine
+                     ? (installed
+                        ? "In Terminal, paste with ⌘V and press Return. It adds PaceBar to Claude Code's status line, then starts Claude Code."
+                        : "In Terminal, paste with ⌘V and press Return. It installs Claude Code, adds PaceBar to its status line, then starts it.")
+                     : installed || need == .renew
                      ? "In Terminal, paste with ⌘V and press Return to start Claude Code."
                      : "In Terminal, paste with ⌘V and press Return. It installs Claude Code, then starts it.")
             }
@@ -88,6 +105,13 @@ struct SetupGuideView: View {
             case .renew:
                 step(3) { Text("Type **/usage** and press Return. Once your usage shows, the sign-in is renewed.") }
                 step(4) { Text("Close Terminal.") }
+            case .connectStatusLine:
+                step(3) {
+                    Text("If Claude Code asks you to sign in, choose “Claude account with subscription” (Pro, Max or Ultra).")
+                }
+                step(4) {
+                    Text("Send Claude any message. Your usage appears here after it replies, and updates whenever you use Claude Code.")
+                }
             }
 
             HStack(spacing: 8) {
@@ -105,6 +129,25 @@ struct SetupGuideView: View {
         }
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.04)))
+    }
+
+    private var title: String {
+        switch need {
+        case .signIn: "Connect your Claude account"
+        case .renew: "Renew your Claude sign-in"
+        case .connectStatusLine: "Connect Claude Code to PaceBar"
+        }
+    }
+
+    private var summary: String {
+        switch need {
+        case .signIn:
+            "PaceBar reads your usage through Claude Code, Claude's command-line app. The Claude desktop app doesn't share its sign-in, so this needs a one-time setup."
+        case .renew:
+            "Your Claude Code sign-in has expired. Starting Claude Code renews it."
+        case .connectStatusLine:
+            "Claude Code, Claude's command-line app, reports your 5-hour and weekly limits to its status line. PaceBar reads them from there, so it never needs your Claude login. This is a one-time setup."
+        }
     }
 
     private func step(_ number: Int, @ViewBuilder content: () -> some View) -> some View {
