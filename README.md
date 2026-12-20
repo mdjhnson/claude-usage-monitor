@@ -2,6 +2,9 @@
 
 A small macOS menu bar app that shows your Claude usage limits and whether you are spending them faster or slower than a steady pace. Its look follows [TokenEater](https://github.com/AThevon/TokenEater), with a code base small enough to audit in one sitting: about 4,900 lines of Swift (plus about 1,500 lines of tests), with no dependencies.
 
+- **Two ways to read usage:**
+  - **Token-free (default for new installs):** Claude Code reports your 5-hour and weekly limits to its status line, and PaceBar reads them there. PaceBar never touches your Claude login, the Keychain or the network for usage. Numbers update while you use Claude Code.
+  - **Keychain:** PaceBar reads Claude Code's login from the Keychain and asks Anthropic's usage endpoint. Adds per-model weekly limits and works while Claude Code is closed, at the cost of the exposure described in **Threat model**.
 - **Menu bar:** live percentages for the windows you choose (default: 5-hour session and weekly), colored by pacing zone or by usage thresholds.
 - **Popover:** one card per window, each showing:
   - the percentage and reset countdown
@@ -43,7 +46,7 @@ The pure logic lives in `Sources/PaceBarCore` and is covered by unit tests.
 
 - macOS 14 or later.
 - **Toolchain:** Xcode 27.0 (build 27A266a), Swift 6.4 (swiftlang-6.4.0.34.1). It's pinned here because no other build configuration is tested. The scripts use Xcode through `DEVELOPER_DIR`, so `xcode-select` can stay pointed at the Command Line Tools. Accept the Xcode license once, either by launching Xcode or with `sudo /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -license accept`.
-- Claude Code installed and signed in (`claude`, then `/login`). If it isn't, the popover walks you through it (see **Setup guide** below). The Claude desktop app's sign-in isn't enough on its own: it doesn't store a login PaceBar can read.
+- Claude Code installed and signed in (`claude`, then `/login`). If it isn't, the popover walks you through it (see **Setup guide** below). The Claude desktop app's sign-in isn't enough on its own: it doesn't store a login PaceBar can read, and it has no status line. Token-free mode needs a Pro, Max or Ultra plan, since Claude Code reports limits only for those.
 
 ## Build, test, run
 
@@ -73,15 +76,23 @@ There is no `Package.resolved`. SwiftPM only writes one when a package has depen
 If you were given a DMG, open it and drag **PaceBar** into **Applications**, then open it from there. The DMG built by `release.sh` is notarized, so it opens without a warning.
 
 1. If Gatekeeper blocks an unnotarized copy (one built with `build.sh` and sent to another Mac), click **Done**, then go to System Settings › Privacy & Security, scroll to the message about PaceBar and click **Open Anyway**. Right-click › Open no longer bypasses Gatekeeper on current macOS. A copy built on your own Mac normally isn't quarantined, so this is rare.
-2. macOS asks whether `security` may access the "Claude Code-credentials" Keychain item. Choose **Always Allow**. If you click **Allow** instead, you'll be asked again on every refresh. The first read after launch waits up to 60 seconds for your answer.
+2. **Token-free (new installs):** the popover shows the setup guide (below). It adds PaceBar to Claude Code's status line with one pasted command. After Claude's next reply, your usage appears. There's no Keychain prompt.
+   - If you already have a Claude Code status line, it's left alone and the command prints one line to add to your script instead.
+3. **Keychain (installs that ran an earlier version, or chosen in Settings › General):** macOS asks whether `security` may access the "Claude Code-credentials" Keychain item. Choose **Always Allow**. If you click **Allow** instead, you'll be asked again on every refresh. The first read after launch waits up to 60 seconds for your answer.
    - If no prompt appears, `security` already has access. Another tool that reads Claude Code's login the same way (TokenEater, for example) granted it earlier. The ACL caveat below then already applies.
-3. The menu bar shows something like `5h 42%  7d 18%`. Click it for the dashboard.
+4. The menu bar shows something like `5h 42%  7d 18%`. Click it for the dashboard.
 
 Opening the popover brings PaceBar to the front, so the usual shortcuts apply to it rather than to the app you were in: ⌘Q quits PaceBar, ⌘, opens Settings, ⌘W closes Settings, and ⌘C copies selected text.
 
 ### Setup guide
 
-When there's no Claude Code login, or it has expired, the popover shows step-by-step instructions instead of an error. This is meant for people who use the Claude desktop app but have never used Claude Code.
+**Token-free mode.** Until Claude Code's status line has reported, the popover shows how to connect it:
+- **Copy & Open Terminal** copies `'/Applications/PaceBar.app/Contents/MacOS/pacebar-statusline' --install && ~/.local/bin/claude` (the helper's real path, quoted), preceded by Claude Code's installer on a Mac without it.
+- `--install` adds `"statusLine": {"type": "command", "command": "<helper>"}` to `~/.claude/settings.json`, keeping every other setting. It creates `~/.claude` if Claude Code hasn't run yet. If a status line is already set, or the file isn't valid JSON, it changes nothing and says what to do. It refuses to run from the DMG or a translocated copy, so the path it saves stays valid.
+- Claude Code then starts. Claude Code only reports limits after a reply, and only for Pro, Max and Ultra plans, so the guide asks for one message. PaceBar checks for the report every 5 seconds and continues on its own.
+- If you already have a status line script, pipe its input to the helper as well: `printf '%s' "$input" | '<helper>' --quiet`.
+
+**Keychain mode.** When there's no Claude Code login, or it has expired, the popover shows step-by-step instructions instead of an error. This is meant for people who use the Claude desktop app but have never used Claude Code.
 - **Copy & Open Terminal** puts one command on the clipboard and opens Terminal.app. On a Mac without Claude Code, the command is `curl -fsSL https://claude.ai/install.sh | bash && ~/.local/bin/claude`, which installs Claude Code with Anthropic's installer and then starts it. If Claude Code is already installed, the command just starts it. The command is shown in the popover, so it's never hidden from the person running it.
 - The person pastes it with ⌘V, signs in through Claude Code's prompts, and answers the Keychain prompt with **Always Allow**.
 - To renew an expired login, they start Claude Code and run `/usage`, which makes Claude Code refresh its token.
@@ -129,11 +140,11 @@ Notarization usually takes a minute or two. The script waits up to 30 minutes. T
 
 The DMG itself isn't signed, because the cloud certificate only signs through Xcode, and Xcode signs the app, not the disk image. That doesn't cause a warning: Gatekeeper checks the app when it's opened, and the app carries its notarization ticket, so it opens offline too.
 
-People who install it still go through **First launch** step 2. The Keychain prompt is about `/usr/bin/security`, not PaceBar, so signing doesn't change it.
+New installs start in token-free mode, so they never see a Keychain prompt. Anyone who switches to Keychain mode goes through **First launch** step 3. That prompt is about `/usr/bin/security`, not PaceBar, so signing doesn't change it.
 
 ## Settings
 
-Open Settings from the gear in the popover. Settings are split into six tabs: Pacing, Menu Bar, Appearance, Notifications, General and About. About shows the version, build number and source commit (written in at build time), the update check, the author, a link to this repository, and credits.
+Open Settings from the gear in the popover. Settings are split into six tabs: Pacing, Menu Bar, Appearance, Notifications, General and About. General starts with **Usage data**, where you choose token-free or Keychain mode. About shows the version, build number and source commit (written in at build time), the update check, the author, a link to this repository, and credits.
 
 | Setting | Default | Notes |
 |---|---|---|
@@ -152,7 +163,8 @@ Open Settings from the gear in the popover. Settings are split into six tabs: Pa
 | Usage alerts | Off | Notifies once per reset cycle when a limit passes the Warning and then the Critical threshold, with when it resets. |
 | Running hot and back on pace | Off | Notifies when a limit enters the Hot zone, with roughly when you'd be back on pace if you ease off. Notifies again when it's back on track or under pace. |
 | Before the session resets / weekly reset | Off | A reminder 5–60 min before the 5-hour session resets, or 30 min–6 hours before the weekly reset. |
-| Refresh every | 3 min | 60–600 s. Opening the popover also refreshes, at most once per 30 s. |
+| Usage data from | Claude Code status line (no token) | In General. Or **Claude Code login (Keychain)**. New installs start token-free; installs that ran an earlier version (any stored setting or widget snapshot) keep Keychain mode until you change it. Token-free shows the 5-hour and weekly limits, updated whenever Claude Code reports. A limit whose reset has passed shows 0% until Claude Code reports again; the weekly one rolls its reset forward a week, the 5-hour one shows no reset time. Keychain adds per-model weekly limits and works while Claude Code is closed. Switching clears what's shown and reads again. |
+| Refresh every | 3 min | 60–600 s. Keychain mode only. Opening the popover also refreshes, at most once per 30 s. Token-free mode checks the status line report every 15 s, a local file read. |
 | Launch at login | Off | Uses `SMAppService.mainApp`. macOS may ask you to approve it in Login Items. |
 | Show Claude Code chats in widgets | Off | In General › Claude Code chats. While on, PaceBar reads each open chat's status file in `~/.claude/sessions` every 5 seconds for the **Claude Code Chats** widget (see **Widgets**). Off, it never reads them. |
 | Prompt cache lasts | 1 hour (Claude plans) | Or 5 minutes (API key). How long an idle chat counts as Cached before it goes Cold. Match it to how you sign in to Claude Code. |
@@ -224,6 +236,17 @@ Each chat is in one of four states:
 
 ## Threat model and security design
 
+### Token-free mode
+
+In token-free mode (the default for new installs) PaceBar never reads the Claude Code login, the Keychain (not even item attributes) or the network for usage:
+- Claude Code runs its status line command, `pacebar-statusline` inside `PaceBar.app/Contents/MacOS`, and pipes it a JSON description of the session. The helper keeps only `rate_limits.five_hour` and `rate_limits.seven_day` (`used_percentage` and `resets_at`) and writes those four numbers and the time to `~/Library/Application Support/PaceBar/statusline-usage.json`, atomically. Folder names, session IDs, transcript paths, model and cost in the input are never stored. It rewrites the file only when the numbers change or a minute has passed.
+- The helper has no networking, Keychain, subprocess, `UserDefaults` or URL code. Its only other write is `~/.claude/settings.json`, and only when you run it with `--install` or `--uninstall`.
+- PaceBar reads the file only if it's a regular file (not a link) under 4 KB that decodes.
+- **What a local process can do:** anything running as you can write that file, so it could make PaceBar show wrong numbers. It can't learn anything from it: the file holds no credentials. Compare Keychain mode, where such a process can read your full Claude login (see the ACL caveat).
+- This mode also keeps PaceBar clear of Anthropic's rule that third-party apps must not collect Claude.ai credentials or tokens ([Claude Code legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)). It uses the status line data Claude Code documents for this purpose ([status line docs](https://code.claude.com/docs/en/statusline)).
+
+### Keychain mode
+
 PaceBar holds a **full-scope Claude Code OAuth token** in memory while a request is in flight. Anyone who obtains that token can act as your Claude account. The design aims to keep the token's exposure as small as practical.
 
 ### What the app does with the token
@@ -264,9 +287,9 @@ PaceBar holds a **full-scope Claude Code OAuth token** in memory while a request
 - **Hardened runtime is on.** The app's entitlements are `com.apple.security.network.client` and one App Group, `<TEAM_ID>.io.github.mdjhnson.pacebar`. There are no library-validation or JIT exceptions. Release builds carry no `get-task-allow`, so a debugger can't attach.
 - **The widget extension is sandboxed** (`com.apple.security.app-sandbox`), with no network entitlement. Its only other entitlement is the same App Group. Its code reads `snapshot.json` and `chats.json` and draws them. It has no networking, subprocess, Keychain, notification or URL-opening code, and can't reach Claude Code's login.
 - **The refresh button** posts a Darwin notification named `<TEAM_ID>.io.github.mdjhnson.pacebar.refresh`. It carries no data, and PaceBar treats it exactly like opening the popover. Any local process can post one, but the most it can do is ask for a refresh, which is limited to one every 30 seconds and still subject to the rate-limit backoff.
-- **Two files on disk,** both in the App Group container and written only by `WidgetSnapshot.swift` (see **Widgets**). `snapshot.json` holds usage percentages, reset times, recent readings and display settings. `chats.json` holds Claude Code chat titles, project folder names, states and times, and only while **Show Claude Code chats in widgets** is on. Neither ever holds the token.
+- **Two files on disk from the app,** both in the App Group container and written only by `WidgetSnapshot.swift` (see **Widgets**). The status line helper writes its own report and, on `--install`/`--uninstall`, `~/.claude/settings.json` (see **Token-free mode**). `snapshot.json` holds usage percentages, reset times, recent readings and display settings. `chats.json` holds Claude Code chat titles, project folder names, states and times, and only while **Show Claude Code chats in widgets** is on. Neither ever holds the token.
 - **Reading Claude Code's chat states (opt-in, off by default).** While on, `ChatSessionReader.swift` lists `~/.claude/sessions` and reads the `<pid>.json` files in it, read-only. It skips anything that isn't a plain file under 64 KB named with digits only, so it never opens the `<pid>.<hash>.key` files beside them. Those files and the other paths under `~/.claude` (transcripts, history, settings) are never opened. To check that a chat's process is still the one that wrote the file, it asks the kernel (`sysctl`) for that process's start time, and nothing else about it. The status files hold no credentials. Folder and chat names do reach the App Group container, which other apps can't read without your permission.
-- There are no listening sockets, no URL scheme handlers, no AppleScript, and no files written into `~/.claude`.
+- There are no listening sockets, no URL scheme handlers, no AppleScript, and no files written into `~/.claude` by the app. The helper writes only `~/.claude/settings.json`, and only when you run it with `--install` or `--uninstall`.
 - The only app PaceBar launches is `/System/Applications/Utilities/Terminal.app`, at a fixed path, from the setup guide.
 - It opens exactly three fixed URLs: this repository's GitHub page and PaceBar's download page on the staff site, from the links in Settings › About, in your default browser; and PaceBar's page in System Settings › Notifications (`x-apple.systempreferences:…?id=io.github.mdjhnson.pacebar`), from the Notifications tab, which opens locally.
 - **No auto-update.** The optional update check only tells you a newer version exists. You update by pulling and rebuilding, or by installing a newer DMG.
@@ -300,8 +323,9 @@ On any error, the last good data stays on screen, dimmed, with "Last updated N m
 - `Sources/` contains only Swift files
 - `Package.swift` declares no dependencies, binary targets, plugins or unsafe/linker flags; `project.yml` declares no packages, prebuilt frameworks or extra flags, and `PaceBar.xcodeproj` references no remote package
 - the app's entitlements are exactly `com.apple.security.network.client` and `com.apple.security.application-groups`; the widget's are exactly `com.apple.security.app-sandbox` (true) and `com.apple.security.application-groups`; the only App Group in either is `$(TeamIdentifierPrefix)io.github.mdjhnson.pacebar`; Release builds don't inject `get-task-allow`; and Info.plist declares no URL schemes
-- files are written, and the App Group container opened, only in `WidgetSnapshot.swift`
-- `~/.claude` is reached only from `ChatSessionReader.swift`: a line naming `.claude` beside a file API (`FileManager`, `contentsOf`, `URL(`, `appendingPathComponent` and so on), or the `".claude"` path component itself, fails anywhere else. That file must build exactly `~/.claude/sessions`, must open only names that pass `SessionFile.isSessionFileName`, and has no `.key`, `projects`, `history`, transcript, Keychain, `Process`, signal, networking, `UserDefaults`, `FileHandle`, or file move, copy, delete or create code. It's also the only `sysctl` call site.
+- files are written, and the App Group container opened, only in `WidgetSnapshot.swift`, except for exactly two writes in the status line helper (`Sources/PaceBarStatusLine/main.swift`): `usage.encoded().write(to: url, options: .atomic)`, where `url` is `StatusLineUsage.fileURL` (`~/Library/Application Support/PaceBar/statusline-usage.json`, checked in `StatusLineUsage.swift`), and `data.write(to: settingsURL, options: .atomic)`, where `settingsURL` is `~/.claude/settings.json`
+- the status line helper is that one file, and has no networking, `Process`, Keychain, credential, `UsageClient`, `UpdateClient`, `ChatSessionReader`, `UserDefaults`, URL-opening, file delete, move or copy code, and doesn't mention `sessions`, `projects`, `history` or transcripts. It names `".claude"` once, as `claudeDirectory`, and reaches only `settings.json` under it.
+- `~/.claude` is reached only from `ChatSessionReader.swift` and the status line helper (above): a line naming `.claude` beside a file API (`FileManager`, `contentsOf`, `URL(`, `appendingPathComponent` and so on), or the `".claude"` path component itself, fails anywhere else. That file must build exactly `~/.claude/sessions`, must open only names that pass `SessionFile.isSessionFileName`, and has no `.key`, `projects`, `history`, transcript, Keychain, `Process`, signal, networking, `UserDefaults`, `FileHandle`, or file move, copy, delete or create code. It's also the only `sysctl` call site.
 - `Sources/PaceBarWidget` contains no networking, `Process`, Keychain, `.claude`, `ChatSessionReader`, notification, `NSWorkspace` or link code
 - the only Darwin notification is the refresh request: posted only in `RefreshIntent.swift`, observed only in `WidgetPublisher.swift`, with its name built only in `WidgetSnapshot.swift`. No distributed notifications.
 
@@ -311,7 +335,8 @@ Settings › Copy diagnostic copies a plain-text report.
 
 **It includes:**
 - app and macOS versions
-- the number of Keychain items under the service
+- the usage source (`statusLine` or `keychain`) and, when there is one, how old the status line report is
+- the number of Keychain items under the service (Keychain mode only; token-free mode doesn't query the Keychain)
 - whether a token was found, and its expiry relative to now
 - the last HTTP status and error kind
 - the refresh interval and backoff state
@@ -321,7 +346,9 @@ Settings › Copy diagnostic copies a plain-text report.
 
 ## Data source notes
 
-The usage endpoint is undocumented, so PaceBar decodes it tolerantly:
+**Token-free mode** reads Claude Code's documented status line fields `rate_limits.five_hour` and `rate_limits.seven_day`, each `{ used_percentage, resets_at }` with `resets_at` in Unix seconds. Claude Code includes them only for Pro, Max and Ultra plans, only after the session's first reply, and drops a window once its reset passes. Per-model weekly limits aren't in the status line data.
+
+**Keychain mode.** The usage endpoint is undocumented, so PaceBar decodes it tolerantly:
 - Buckets are `{ utilization, resets_at }`. `resets_at` may have any number of fractional-second digits (the API sends 6) or be null.
 - On migrated accounts, a `limits[]` array uses `percent` and `kind` (`session`, `weekly_all`, `weekly_scoped` plus `scope.model.display_name`).
 - Each limit is taken from the flat key when that key has a reset time. Otherwise it comes from the matching `limits[]` entry.
@@ -342,12 +369,13 @@ A window without a reset time shows its percentage but no pacing.
 ## Uninstall
 
 1. If you turned on Launch at login, turn it off in Settings first, or remove PaceBar later in System Settings › General › Login Items.
-2. Quit PaceBar (popover › Quit), then delete `PaceBar.app`.
-3. Remove its preferences: `defaults delete io.github.mdjhnson.pacebar`.
-4. Remove the widget files (`snapshot.json` and `chats.json`): `rm -rf ~/Library/Group\ Containers/*.io.github.mdjhnson.pacebar`. Remove any PaceBar widgets first, or they'll show "Open PaceBar to start."
-5. Optional: in Keychain Access, open "Claude Code-credentials" › Access Control and remove `security` if you don't want other tools to keep prompt-free access.
+2. If you used token-free mode, remove the status line from Claude Code before deleting the app: `/Applications/PaceBar.app/Contents/MacOS/pacebar-statusline --uninstall` (it only removes it if it's PaceBar's), then `rm -r ~/Library/Application\ Support/PaceBar`.
+3. Quit PaceBar (popover › Quit), then delete `PaceBar.app`.
+4. Remove its preferences: `defaults delete io.github.mdjhnson.pacebar`.
+5. Remove the widget files (`snapshot.json` and `chats.json`): `rm -rf ~/Library/Group\ Containers/*.io.github.mdjhnson.pacebar`. Remove any PaceBar widgets first, or they'll show "Open PaceBar to start."
+6. Optional: in Keychain Access, open "Claude Code-credentials" › Access Control and remove `security` if you don't want other tools to keep prompt-free access.
 
-PaceBar writes nothing else to disk. If you turned on notifications, macOS keeps a PaceBar entry in System Settings › Notifications; deleting the app is enough, or remove it there.
+PaceBar writes nothing else to disk (the status line helper's two files are covered in step 2). If you turned on notifications, macOS keeps a PaceBar entry in System Settings › Notifications; deleting the app is enough, or remove it there.
 
 ## Not implemented
 

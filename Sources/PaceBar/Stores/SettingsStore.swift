@@ -22,6 +22,24 @@ enum MenuBarExtra: String, CaseIterable, Identifiable {
     }
 }
 
+/// Where PaceBar gets usage from.
+enum UsageSource: String, CaseIterable, Identifiable {
+    /// Claude Code's status line reports the 5-hour and weekly limits to `pacebar-statusline`.
+    /// No token, Keychain or network.
+    case statusLine
+    /// Claude Code's login from the Keychain, sent to Anthropic's usage endpoint. Adds per-model
+    /// weekly limits and works while Claude Code is closed.
+    case keychain
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .statusLine: "Claude Code status line (no token)"
+        case .keychain: "Claude Code login (Keychain)"
+        }
+    }
+}
+
 /// Non-sensitive preferences only. Nothing here may ever hold a token or response data.
 @MainActor @Observable
 final class SettingsStore {
@@ -55,6 +73,7 @@ final class SettingsStore {
         static let latestRelease = "pacebar.update.latest"
         static let showClaudeChats = "pacebar.chats.enabled"
         static let chatCacheLifetime = "pacebar.chats.cacheLifetime"
+        static let usageSource = "pacebar.usage.source"
     }
 
     static let refreshRange: ClosedRange<Double> = 60...600
@@ -104,6 +123,9 @@ final class SettingsStore {
     var showClaudeChats: Bool { didSet { defaults.set(showClaudeChats, forKey: Key.showClaudeChats) } }
     /// How long an idle chat's prompt cache stays warm: an hour on Claude plans, five minutes on API keys.
     var chatCacheLifetime: TimeInterval { didSet { defaults.set(chatCacheLifetime, forKey: Key.chatCacheLifetime) } }
+    /// New installs start token-free. Installs from before the setting existed keep reading the
+    /// Keychain, so an update doesn't change what they see.
+    var usageSource: UsageSource { didSet { defaults.set(usageSource.rawValue, forKey: Key.usageSource) } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -162,6 +184,15 @@ final class SettingsStore {
         showClaudeChats = bool(Key.showClaudeChats, false)
         let lifetime = defaults.object(forKey: Key.chatCacheLifetime) as? Double ?? ChatBoard.defaultCacheLifetime
         chatCacheLifetime = ChatBoard.cacheLifetimes.contains(lifetime) ? lifetime : ChatBoard.defaultCacheLifetime
+        if let stored = defaults.string(forKey: Key.usageSource).flatMap(UsageSource.init) {
+            usageSource = stored
+        } else {
+            // A stored setting, or a widget snapshot from an earlier refresh, means an earlier version ran.
+            let existingInstall = defaults.dictionaryRepresentation().keys.contains { $0.hasPrefix("pacebar.") }
+                || WidgetSnapshotStore().map { FileManager.default.fileExists(atPath: $0.fileURL.path) } == true
+            usageSource = existingInstall ? .keychain : .statusLine
+            defaults.set(usageSource.rawValue, forKey: Key.usageSource)
+        }
     }
 
     /// The theme in use, including the person's own colors when Custom is chosen.

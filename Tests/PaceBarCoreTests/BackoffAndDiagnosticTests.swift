@@ -119,5 +119,18 @@ final class DiagnosticTests: XCTestCase {
         XCTAssertTrue(report.contains("token expiry: expired 2 min ago"))
         XCTAssertTrue(report.contains("last HTTP status: 429"))
         XCTAssertTrue(report.contains("(no successful response yet)"))
+        XCTAssertTrue(report.contains("usage source: unknown"))
+        XCTAssertTrue(report.contains("status line report: none"))
+    }
+
+    func testReportTextTokenFree() {
+        let report = DiagnosticReport(
+            appVersion: "1.0 (1)", osVersion: "27.0", keychainItemCount: nil, tokenPresent: false,
+            tokenExpiresIn: nil, lastHTTPStatus: nil, lastErrorKind: nil,
+            refreshInterval: 180, backoffActive: false, responseShape: nil,
+            usageSource: "statusLine", statusLineReportAge: 600
+        ).text
+        XCTAssertTrue(report.contains("usage source: statusLine"))
+        XCTAssertTrue(report.contains("status line report: 10 min old"))
     }
 }

@@ -19,8 +19,12 @@
 #     are exactly app-sandbox plus that group; Release builds carry no get-task-allow
 #   - the only files written are the widget snapshot and the chats board (snapshot.json and
 #     chats.json in the App Group container), from WidgetSnapshot.swift, the only code that opens
-#     the App Group container
-#   - the only code that reads under ~/.claude is ChatSessionReader.swift, which only lists and reads
+#     the App Group container; and, from the pacebar-statusline helper only, the token-free usage
+#     report (~/Library/Application Support/PaceBar/statusline-usage.json) and, on --install or
+#     --uninstall, ~/.claude/settings.json
+#   - pacebar-statusline has no networking, subprocess, Keychain, settings or URL code
+#   - the only code that reads under ~/.claude is ChatSessionReader.swift (and the helper, for
+#     settings.json only), which only lists and reads
 #     ~/.claude/sessions/<pid>.json (never the .key files beside them, transcripts or history) and is
 #     the only sysctl call site (a process's start time, to tell a live chat from a reused PID)
 #   - the widget extension has no networking, subprocess, Keychain, notification or URL-opening code
@@ -50,6 +54,9 @@ SNAPSHOT="Sources/PaceBarCore/WidgetSnapshot.swift"
 CHAT_READER="Sources/PaceBar/Stores/ChatSessionReader.swift"
 PUBLISHER="Sources/PaceBar/WidgetPublisher.swift"
 REFRESH_INTENT="Sources/PaceBarWidget/RefreshIntent.swift"
+HELPER_DIR="Sources/PaceBarStatusLine"
+HELPER="$HELPER_DIR/main.swift"
+STATUS_USAGE="Sources/PaceBarCore/StatusLineUsage.swift"
 APP_GROUP='$(TeamIdentifierPrefix)io.github.mdjhnson.pacebar'
 SETTINGS_URL="x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=io.github.mdjhnson.pacebar"
 SETTINGS_LINK='NSWorkspace.shared.open(Self.notificationSettingsURL)'
@@ -158,14 +165,39 @@ stray=$(printf '%s' "$procs" | grep . | outside "$READER")
 section "File writes and the App Group container"
 writes=$(rhits '\.write\(to:|createFile\(|FileHandle\(forWriting|fopen\(|containerURL\(' "$SRC" | code_only)
 echo "${writes:-(none)}"
-stray_writes=$(printf '%s' "$writes" | grep . | outside "$SNAPSHOT")
-[ -n "$stray_writes" ] && fail "file written or App Group container opened outside WidgetSnapshot.swift"
+stray_writes=$(printf '%s' "$writes" | grep . | outside "$SNAPSHOT" | outside "$HELPER")
+[ -n "$stray_writes" ] && fail "file written or App Group container opened outside WidgetSnapshot.swift and the status line helper"
+helper_writes=$(printf '%s' "$writes" | grep -F "$HELPER:")
+if [ -n "$helper_writes" ]; then
+    [ "$(printf '%s\n' "$helper_writes" | grep -c .)" -eq 2 ] || fail "the status line helper must have exactly two file writes"
+    printf '%s\n' "$helper_writes" | grep -qF 'usage.encoded().write(to: url, options: .atomic)' \
+        || fail "the helper must write the usage report with usage.encoded().write(to: url, options: .atomic)"
+    printf '%s\n' "$helper_writes" | grep -qF 'data.write(to: settingsURL, options: .atomic)' \
+        || fail "the helper's other write must be data.write(to: settingsURL, options: .atomic)"
+    printf '%s\n' "$helper_writes" | grep -q 'containerURL' && fail "the helper must not open the App Group container"
+    grep -qF 'let url = StatusLineUsage.fileURL(home: homeDirectory())' "$HELPER" \
+        || fail "the helper's url must be StatusLineUsage.fileURL"
+    grep -qF 'let settingsURL = claudeDirectory.appendingPathComponent("settings.json", isDirectory: false)' "$HELPER" \
+        || fail "the helper's settingsURL must be ~/.claude/settings.json"
+fi
+[ "$(grep -cF '.appendingPathComponent("statusline-usage.json", isDirectory: false)' "$STATUS_USAGE")" -eq 1 ] \
+    && [ "$(grep -cF '.appendingPathComponent("Application Support", isDirectory: true)' "$STATUS_USAGE")" -eq 1 ] \
+    || fail "StatusLineUsage.fileURL must be ~/Library/Application Support/PaceBar/statusline-usage.json"
 
 section "Claude Code chat state files  [$CHAT_READER]"
 # Any line that names .claude next to a file API, or the ".claude" path component itself.
 claude_paths=$(rhits '"\.claude"|\.claude.*(FileManager|contentsOf|FileHandle|URL\(|appendingPathComponent|NSHomeDirectory|homeDirectory|fopen|open\()|(FileManager|contentsOf|FileHandle|URL\(|appendingPathComponent|NSHomeDirectory|homeDirectory|fopen|open\().*\.claude' "$SRC" | code_only)
 echo "${claude_paths:-(none)}"
-[ -n "$(printf '%s' "$claude_paths" | grep . | outside "$CHAT_READER")" ] && fail "~/.claude accessed outside ChatSessionReader.swift"
+[ -n "$(printf '%s' "$claude_paths" | grep . | outside "$CHAT_READER" | outside "$HELPER")" ] && fail "~/.claude accessed outside ChatSessionReader.swift and the status line helper"
+if [ -f "$HELPER" ]; then
+    [ "$(grep -cF '.claude' "$HELPER" | tr -d ' ')" -ge 1 ] && {
+        [ "$(grep -nH '"\.claude"' "$HELPER" | code_only | grep -c .)" -eq 1 ] \
+            && grep -qF 'let claudeDirectory = homeDirectory().appendingPathComponent(".claude", isDirectory: true)' "$HELPER" \
+            || fail "the helper may name ~/.claude only once, as claudeDirectory"
+    }
+    helper_claude=$(grep -nHE 'claudeDirectory\.appendingPathComponent' "$HELPER" | code_only | grep -vF '"settings.json"')
+    [ -n "$helper_claude" ] && { echo "$helper_claude"; fail "the helper may reach only ~/.claude/settings.json"; }
+fi
 if [ -f "$CHAT_READER" ]; then
     [ "$(grep -cF '.appendingPathComponent(".claude", isDirectory: true)' "$CHAT_READER")" -eq 1 ] \
         && [ "$(grep -cF '.appendingPathComponent("sessions", isDirectory: true)' "$CHAT_READER")" -eq 1 ] \
@@ -193,6 +225,15 @@ printf '%s' "$darwin" | grep -F "$PUBLISHER:" | grep -q 'Post' && fail "the app 
 printf '%s' "$darwin" | grep -F "$REFRESH_INTENT:" | grep -q 'AddObserver' && fail "the widget must only post the refresh request"
 [ -n "$(rhits 'refreshNotificationName\(' "$SRC" | code_only | grep -v 'refreshNotificationName()' | outside "$SNAPSHOT")" ] \
     && fail "the refresh notification name is built outside WidgetSnapshot.swift"
+
+section "Status line helper  [$HELPER_DIR]"
+helper_forbidden=$(rhits 'URLSession|URLRequest|URLComponents|\bProcess\b|SecItem|SecKeychain|KeychainTokenReader|CredentialParser|OAuthCredential|UsageClient|UpdateClient|ChatSessionReader|UserDefaults|NSWorkspace|openURL|Link\(|removeItem|moveItem|copyItem|setAttributes|createSymbolicLink|sessions|projects|history|transcript' "$HELPER_DIR" | code_only)
+if [ -n "$helper_forbidden" ]; then
+    echo "$helper_forbidden"; fail "networking, subprocess, Keychain, settings, URL, deletion or Claude Code data code in the status line helper"
+else
+    echo "no networking, subprocess, Keychain, settings, URL or Claude Code data code"
+fi
+[ "$(find "$HELPER_DIR" -type f | wc -l | tr -d ' ')" -eq 1 ] || fail "the status line helper must be the one file $HELPER"
 
 section "Widget extension  [$WIDGET]"
 widget_forbidden=$(rhits 'URLSession|URLRequest|\bProcess\b|SecItem|SecKeychain|UsageClient|UpdateClient|KeychainTokenReader|ChatSessionReader|\.claude|UNUserNotification|NSWorkspace|openURL|Link\(' "$WIDGET" | code_only)

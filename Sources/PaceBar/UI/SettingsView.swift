@@ -93,6 +93,7 @@ struct SettingsView: View {
             case .notifications:
                 notificationsSection
             case .general:
+                usageSourceSection
                 generalSection
                 chatsSection
                 diagnosticsSection
@@ -422,11 +423,28 @@ struct SettingsView: View {
 
     // MARK: General
 
+    private var usageSourceSection: some View {
+        Section {
+            Picker("Usage data from", selection: $settings.usageSource) {
+                ForEach(UsageSource.allCases) { Text($0.title).tag($0) }
+            }
+        } header: {
+            Text("Usage data")
+        } footer: {
+            Text(settings.usageSource == .statusLine
+                 ? "PaceBar never touches your Claude login: Claude Code reports your 5-hour and weekly limits to its status line, and PaceBar reads them. They update while you use Claude Code. Per-model weekly limits need the Keychain option."
+                 : "PaceBar reads Claude Code's login from the Keychain on each refresh and asks Anthropic for your usage, including per-model weekly limits, even while Claude Code is closed. Anything that can run as you can read that login once “security” is allowed.")
+                .foregroundStyle(.secondary)
+        }
+    }
+
     private var generalSection: some View {
         Section("General") {
             Stepper(value: $settings.refreshInterval, in: SettingsStore.refreshRange, step: 30) {
                 LabeledContent("Refresh every", value: Format.interval(settings.refreshInterval))
             }
+            .disabled(settings.usageSource == .statusLine)
+            .help(settings.usageSource == .statusLine ? "The status line updates PaceBar whenever Claude Code reports." : "")
             Toggle("Launch at login", isOn: launchBinding)
             if launchStatus == .requiresApproval {
                 Text("Approve PaceBar in System Settings › General › Login Items.")

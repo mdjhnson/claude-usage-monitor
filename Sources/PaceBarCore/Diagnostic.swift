@@ -87,10 +87,17 @@ public struct DiagnosticReport: Sendable {
     public var refreshInterval: TimeInterval
     public var backoffActive: Bool
     public var responseShape: String?
+    /// `statusLine` or `keychain`.
+    public var usageSource: String?
+    /// How old the status line report is, in token-free mode. Nil when there is none.
+    public var statusLineReportAge: TimeInterval?
 
     public init(appVersion: String, osVersion: String, keychainItemCount: Int?, tokenPresent: Bool,
                 tokenExpiresIn: TimeInterval?, lastHTTPStatus: Int?, lastErrorKind: String?,
-                refreshInterval: TimeInterval, backoffActive: Bool, responseShape: String?) {
+                refreshInterval: TimeInterval, backoffActive: Bool, responseShape: String?,
+                usageSource: String? = nil, statusLineReportAge: TimeInterval? = nil) {
+        self.usageSource = usageSource
+        self.statusLineReportAge = statusLineReportAge
         self.appVersion = appVersion
         self.osVersion = osVersion
         self.keychainItemCount = keychainItemCount
@@ -108,6 +115,8 @@ public struct DiagnosticReport: Sendable {
             "PaceBar diagnostic (redacted: no token, no identifiers, no values)",
             "app: \(appVersion)",
             "macOS: \(osVersion)",
+            "usage source: \(usageSource ?? "unknown")",
+            "status line report: \(statusLineReportAge.map { "\(Int(($0 / 60).rounded())) min old" } ?? "none")",
             "keychain items: \(keychainItemCount.map(String.init) ?? "unknown")",
             "token present: \(tokenPresent ? "yes" : "no")",
             "token expiry: \(tokenExpiresIn.map(Self.relative) ?? "unknown")",
